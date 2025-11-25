@@ -1,0 +1,81 @@
+name: dbt Production Deployment
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'models/**'
+      - 'tests/**'
+      - 'macros/**'
+      - 'dbt_project.yml'
+
+jobs:
+  deploy-prod:
+    runs-on: ubuntu-latest
+    
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}
+      DBT_SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      DBT_SERVICE_USER: ${{ secrets.SNOWFLAKE_PROD_USER }}
+      DBT_SERVICE_PASSWORD: ${{ secrets.SNOWFLAKE_PROD_PASSWORD }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          
+      - name: Install dbt
+        run: |
+          pip install dbt-snowflake dbt-utils
+          dbt --version
+          
+      - name: Install dependencies
+        run: dbt deps
+        
+      # Run source freshness first as a gate
+      - name: Check source freshness
+        run: |
+          dbt source freshness --target prod
+        
+      # Full build in production
+      - name: Run dbt build
+        run: |
+          dbt build \
+            --target prod \
+            --full-refresh
+            
+      # Generate documentation
+      - name: Generate and upload docs
+        run: |
+          dbt docs generate --target prod
+          
+      - name: Upload production artifacts
+        uses: actions/upload-artifact@v3
+        with:
+          name: prod-artifacts
+          path: |
+            target/manifest.json
+            target/run_results.json
+            target/catalog.json
+            
+      # Notify on failure
+      - name: Notify on failure
+        if: failure()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: '🚨 Production dbt build failed',
+              body: `Production deployment failed on commit ${context.sha}
+              
+              [View workflow run](${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId})
+              
+              Please investigate and fix ASAP.`,
+              labels: ['production', 'bug', 'urgent']
+            });

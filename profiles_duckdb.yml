@@ -1,0 +1,16 @@
+demo:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'demo.duckdb'
+      schema: dbt_dev
+      threads: 4
+      
+    prod:
+      type: duckdb
+      path: 'demo.duckdb'
+      schema: analytics
+      threads: 4
+
+# Install: pip install dbt-duckdb

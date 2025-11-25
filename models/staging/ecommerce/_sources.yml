@@ -1,0 +1,72 @@
+version: 2
+
+sources:
+  - name: ecommerce
+    description: Raw e-commerce data (loaded from seeds in demo)
+    schema: "{{ target.schema }}"  # Seeds are in the user's dev schema
+    
+    # Freshness monitoring - critical for downstream dependencies
+    freshness:
+      warn_after: {count: 6, period: hour}
+      error_after: {count: 24, period: hour}
+    
+    tables:
+      - name: orders
+        description: Raw order transactions
+        columns:
+          - name: order_id
+            description: Primary key
+            tests:
+              - not_null
+              - unique
+          - name: customer_id
+            description: Foreign key to customers
+            tests:
+              - not_null
+          - name: order_date
+            tests:
+              - not_null
+          - name: total_amount
+            tests:
+              - not_null
+          - name: status
+            tests:
+              - accepted_values:
+                  values: ['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']
+                  
+      - name: customers
+        description: Customer master data
+        columns:
+          - name: customer_id
+            tests:
+              - not_null
+              - unique
+          - name: email
+            tests:
+              - not_null
+          - name: created_at
+            tests:
+              - not_null
+              
+      - name: order_items
+        description: Line items for each order
+        columns:
+          - name: order_item_id
+            tests:
+              - not_null
+              - unique
+          - name: order_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('ecommerce', 'orders')
+                  field: order_id
+          - name: product_id
+            tests:
+              - not_null
+          - name: quantity
+            tests:
+              - not_null
+          - name: unit_price
+            tests:
+              - not_null

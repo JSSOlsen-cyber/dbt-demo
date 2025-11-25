@@ -1,0 +1,117 @@
+version: 2
+
+models:
+  - name: fct_customer_metrics
+    description: >
+      Customer-level metrics aggregated from order history.
+      Updated daily. Used for segmentation and analysis.
+    
+    config:
+      tags: ['customer_metrics', 'daily']
+    
+    columns:
+      - name: customer_id
+        description: Primary key
+        tests:
+          - not_null
+          - unique
+          
+      - name: email
+        description: Customer email address
+        tests:
+          - not_null
+          
+      - name: customer_since
+        description: Date when customer was created
+        tests:
+          - not_null
+          
+      - name: lifetime_orders
+        description: Total number of orders (all statuses)
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+              
+      - name: delivered_orders
+        description: Number of successfully delivered orders
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "<= lifetime_orders"
+              config:
+                severity: error
+                
+      - name: cancelled_orders
+        description: Number of cancelled orders
+        tests:
+          - not_null
+          
+      - name: lifetime_value
+        description: Total revenue from delivered orders
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: ">= 0"
+              config:
+                severity: warn
+                
+      - name: avg_order_value
+        description: Average order value for delivered orders
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "> 0"
+              config:
+                where: "delivered_orders > 0"
+                severity: warn
+                
+      - name: last_order_date
+        description: Date of most recent order
+        tests:
+          - dbt_utils.expression_is_true:
+              expression: "<= current_date()"
+              config:
+                severity: error
+                
+      - name: days_since_last_order
+        description: Days between last order and today
+        tests:
+          - not_null:
+              config:
+                where: "lifetime_orders > 0"
+                
+      - name: is_active_90d
+        description: Boolean flag for activity in last 90 days
+        tests:
+          - not_null
+          - accepted_values:
+              values: [true, false]
+              
+      - name: orders_with_discrepancies
+        description: Count of orders with amount mismatches
+        tests:
+          - not_null
+          - dbt_utils.expression_is_true:
+              expression: "<= lifetime_orders"
+
+    # Model-level tests
+    tests:
+      - dbt_utils.expression_is_true:
+          name: no_negative_lifetime_value
+          expression: "lifetime_value >= 0"
+          config:
+            severity: error
+            
+      - dbt_utils.expression_is_true:
+          name: delivered_plus_cancelled_lte_total
+          expression: "delivered_orders + cancelled_orders <= lifetime_orders"
+          config:
+            severity: error
+            
+      # Custom test - customers with high discrepancy rate
+      - dbt_utils.expression_is_true:
+          name: warn_high_discrepancy_rate
+          expression: "(orders_with_discrepancies::float / nullif(lifetime_orders, 0)) < 0.5"
+          config:
+            severity: warn
+            where: "lifetime_orders >= 5"

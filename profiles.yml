@@ -1,0 +1,61 @@
+demo:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: 'demo.duckdb'
+      schema: dbt_dev
+      threads: 4
+      
+    prod:
+      type: duckdb
+      path: 'demo.duckdb'
+      schema: analytics
+      threads: 4
+
+#demo:
+#  target: dev
+#  outputs:
+#    dev:
+#      type: snowflake
+#      account: "{{ ('DBT_SNOWFLAKE_ACCOUNT') }}"
+#      user: "{{ env_var('DBT_SNOWFLAKE_USER') }}"
+#      password: "{{ env_var('DBT_SNOWFLAKE_PASSWORD') }}"
+#      role: DEVELOPER
+#      database: DEV_DB
+#      warehouse: DEV_WH
+#      schema: "{{ env_var('DBT_SNOWFLAKE_SCHEMA', 'dbt_' ~ env_var('USER')) }}"
+#      threads: 4
+#      
+#    prod:
+#      type: snowflake
+#      account: "{{ env_var('DBT_SNOWFLAKE_ACCOUNT') }}"
+#      user: "{{ env_var('DBT_SERVICE_USER') }}"
+#      password: "{{ env_var('DBT_SERVICE_PASSWORD') }}"
+#      role: TRANSFORMER
+#      database: PROD_DB
+#      warehouse: PROD_WH
+#      schema: analytics
+#      threads: 8
+
+# Alternativt for Databricks:
+# demo:
+#   target: dev
+#   outputs:
+#     dev:
+#       type: databricks
+#       catalog: dev
+#       schema: "{{ env_var('USER') }}_dbt"
+#       host: "{{ env_var('DBT_DATABRICKS_HOST') }}"
+#       http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH') }}"
+#       token: "{{ env_var('DBT_DATABRICKS_TOKEN') }}"
+#       threads: 4
+#     
+#     prod:
+#       type: databricks
+#       catalog: prod
+#       schema: analytics
+#       host: "{{ env_var('DBT_DATABRICKS_HOST') }}"
+#       http_path: "{{ env_var('DBT_DATABRICKS_HTTP_PATH') }}"
+#       token: "{{ env_var('DBT_DATABRICKS_TOKEN') }}"
+#       threads: 8

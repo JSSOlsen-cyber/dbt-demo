@@ -1,0 +1,11 @@
+customer_id,email,first_name,last_name,created_at,updated_at
+1,john.doe@example.com,John,Doe,2023-01-15 10:30:00,2023-01-15 10:30:00
+2,jane.smith@example.com,Jane,Smith,2023-02-20 14:15:00,2023-02-20 14:15:00
+3,bob.johnson@example.com,Bob,Johnson,2023-03-10 09:00:00,2023-03-10 09:00:00
+4,alice.williams@example.com,Alice,Williams,2023-04-05 16:45:00,2023-04-05 16:45:00
+5,charlie.brown@example.com,Charlie,Brown,2023-05-12 11:20:00,2023-05-12 11:20:00
+6,diana.prince@example.com,Diana,Prince,2023-06-18 13:30:00,2023-06-18 13:30:00
+7,erik.larsen@example.com,Erik,Larsen,2023-07-22 15:00:00,2023-07-22 15:00:00
+8,fiona.green@example.com,Fiona,Green,2023-08-30 10:10:00,2023-08-30 10:10:00
+9,george.white@example.com,George,White,2024-09-15 12:00:00,2024-09-15 12:00:00
+10,hannah.black@example.com,Hannah,Black,2024-10-01 09:30:00,2024-10-01 09:30:00

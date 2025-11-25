@@ -1,0 +1,50 @@
+name: 'dbt_demo'
+version: '1.0.0'
+config-version: 2
+
+profile: 'demo'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+models:
+  dbt_demo:
+    # Staging layer - minimal transformations
+    staging:
+      +materialized: view
+      +schema: staging
+      
+    # Intermediate layer - business logic
+    intermediate:
+      +materialized: view
+      +schema: intermediate
+      
+    # Marts layer - final models
+    marts:
+      +materialized: table
+      +schema: marts
+
+# Store test failures for analysis
+tests:
+  +store_failures: true
+  +schema: test_results
+
+# Snapshots configuration
+snapshots:
+  +target_schema: snapshots
+  +strategy: timestamp
+  +updated_at: updated_at
+
+vars:
+  # Can be overridden per environment
+  lookback_days: 90
+  min_order_amount: 0
+  DBT_SNOWFLAKE_ACCOUNT: your_account_here

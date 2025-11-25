@@ -1,0 +1,124 @@
+name: dbt CI - Slim Build
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'models/**'
+      - 'tests/**'
+      - 'macros/**'
+      - 'dbt_project.yml'
+
+jobs:
+  dbt-ci:
+    runs-on: ubuntu-latest
+    
+    env:
+      DBT_PROFILES_DIR: ${{ github.workspace }}
+      DBT_SNOWFLAKE_ACCOUNT: ${{ secrets.SNOWFLAKE_ACCOUNT }}
+      DBT_SNOWFLAKE_USER: ${{ secrets.SNOWFLAKE_CI_USER }}
+      DBT_SNOWFLAKE_PASSWORD: ${{ secrets.SNOWFLAKE_CI_PASSWORD }}
+      DBT_SNOWFLAKE_SCHEMA: dbt_ci_${{ github.event.pull_request.number }}
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Checkout main for state comparison
+        uses: actions/checkout@v3
+        with:
+          ref: main
+          path: main-branch
+          
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          
+      - name: Install dbt
+        run: |
+          pip install dbt-snowflake dbt-utils
+          dbt --version
+          
+      - name: Install dependencies
+        run: dbt deps
+        
+      # Build models from main branch to establish state
+      - name: Build main state
+        run: |
+          cd main-branch
+          dbt build --target dev --select state:modified+ --defer --state ./target
+        continue-on-error: true
+        
+      # Parse current branch to get manifest
+      - name: Parse current branch
+        run: dbt parse --target dev
+        
+      # Slim CI: Only run changed models and their downstream dependencies
+      - name: Run dbt build (slim)
+        run: |
+          dbt build \
+            --target dev \
+            --select state:modified+ \
+            --defer \
+            --state ./main-branch/target \
+            --fail-fast
+            
+      # Run source freshness checks
+      - name: Check source freshness
+        run: dbt source freshness --target dev
+        continue-on-error: true
+        
+      # Generate and upload documentation
+      - name: Generate documentation
+        run: dbt docs generate --target dev
+        
+      - name: Upload dbt artifacts
+        uses: actions/upload-artifact@v3
+        if: always()
+        with:
+          name: dbt-artifacts
+          path: |
+            target/manifest.json
+            target/run_results.json
+            target/catalog.json
+            
+      # Post results as PR comment
+      - name: Comment PR with results
+        if: always()
+        uses: actions/github-script@v6
+        with:
+          script: |
+            const fs = require('fs');
+            const results = JSON.parse(fs.readFileSync('target/run_results.json', 'utf8'));
+            
+            const summary = results.results.reduce((acc, result) => {
+              acc[result.status] = (acc[result.status] || 0) + 1;
+              return acc;
+            }, {});
+            
+            const comment = `## dbt CI Results
+            
+            | Status | Count |
+            |--------|-------|
+            | ✅ Success | ${summary.success || 0} |
+            | ⚠️ Warn | ${summary.warn || 0} |
+            | ❌ Error | ${summary.error || 0} |
+            | ⏭️ Skipped | ${summary.skipped || 0} |
+            
+            **Models tested:** ${results.results.length}
+            **Execution time:** ${results.elapsed_time.toFixed(2)}s
+            
+            <details>
+            <summary>Modified models</summary>
+            
+            Only changed models and their downstream dependencies were tested (slim CI).
+            </details>
+            `;
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: comment
+            });
