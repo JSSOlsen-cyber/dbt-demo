@@ -1,0 +1,6 @@
+status_code,status_name,description,is_terminal,sort_order
+pending,Pending,Order placed but not yet confirmed,false,1
+confirmed,Confirmed,Order confirmed and awaiting shipment,false,2
+shipped,Shipped,Order dispatched to customer,false,3
+delivered,Delivered,Order successfully delivered to customer,true,4
+cancelled,Cancelled,Order cancelled by customer or system,true,5

@@ -64,9 +64,54 @@ sources:
           - name: product_id
             tests:
               - not_null
+              - relationships:
+                  to: source('ecommerce', 'products')
+                  field: product_id
           - name: quantity
             tests:
               - not_null
           - name: unit_price
+            tests:
+              - not_null
+
+      - name: products
+        description: Product catalog master data
+        columns:
+          - name: product_id
+            tests:
+              - not_null
+              - unique
+          - name: product_name
+            tests:
+              - not_null
+          - name: category_id
+            tests:
+              - not_null
+              - relationships:
+                  to: source('ecommerce', 'product_categories')
+                  field: category_id
+          - name: unit_price
+            tests:
+              - not_null
+
+      - name: product_categories
+        description: Product category reference data
+        columns:
+          - name: category_id
+            tests:
+              - not_null
+              - unique
+          - name: category_name
+            tests:
+              - not_null
+
+      - name: order_statuses
+        description: Order status reference data
+        columns:
+          - name: status_code
+            tests:
+              - not_null
+              - unique
+          - name: status_name
             tests:
               - not_null
